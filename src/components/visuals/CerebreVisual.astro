@@ -1,0 +1,423 @@
+---
+// Cerebre continues a prompt the diffusion way: every word of the reply starts masked, and
+// the model commits the words it is surest of first, out of order, until the sentence is whole.
+// Then the Heatmap view tints each word by how confident the model was.
+// `t` is when each word locks in, as a fraction of the run. The text is a real
+// continuation from Cerebre's step-10,000 checkpoint.
+const prompt = ['Isaac', 'Newton', 'was'];
+const reply: [string, number][] = [
+  ['one', 0.34],
+  ['of', 0.46],
+  ['the', 0.27],
+  ['most', 0.08],
+  ['famous', 0.16],
+  ['and', 0.7],
+  ['influential', 0.6],
+  ['mathematicians', 0.52],
+  ['in', 0.78],
+  ['the', 0.85],
+  ['world.', 0.4],
+];
+// The sampler commits its most confident words first, so earlier words get a stronger tint.
+const confidence = (t: number) => Math.round((1 - t * 0.75) * 100) / 100;
+
+// The backdrop: rows of masked-token bars, the "pure noise" every reply starts from.
+// Generated from a fixed seed at build time, so it never changes between builds.
+function mulberry32(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(20261204);
+const NOISE_W = 760;
+const NOISE_H = 760;
+const noise: { x: number; y: number; w: number }[] = [];
+for (let y = 10; y < NOISE_H; y += 30) {
+  let x = -Math.round(rand() * 40);
+  while (x < NOISE_W) {
+    const w = 18 + Math.round(rand() * 70);
+    noise.push({ x, y, w });
+    x += w + 9;
+  }
+}
+---
+
+<div class="cerebre" data-play data-needs-property aria-hidden="true">
+  <svg class="noise" viewBox={`0 0 ${NOISE_W} ${NOISE_H}`} preserveAspectRatio="xMidYMid slice">
+    {noise.map((b) => <rect x={b.x} y={b.y} width={b.w} height="12" rx="6" />)}
+  </svg>
+
+  <div class="panel">
+    <div class="head">
+      <span class="logo"></span>
+      <span class="who">
+        <b>Cerebre</b>
+        <small>masked diffusion · 99.7M</small>
+      </span>
+      <span class="step">step <span class="n"></span> / 40</span>
+    </div>
+    <div class="track"><i></i></div>
+
+    <div class="body">
+      <p class="text">
+        {prompt.map((w) => <span class="tok given">{w}</span>)}
+        {reply.map(([w, t]) => <span class="tok" style={`--t:${t};--c:${confidence(t)}`}>{w}</span>)}
+      </p>
+    </div>
+
+    <div class="foot">
+      <span class="pill">↺ Replay</span>
+      <span class="pill heat">▦ Heatmap</span>
+      <span class="foot-end">
+        <span class="mode">Continue text</span>
+        <span class="legend">unsure <i></i> sure</span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* Two numbers drive the demo. --cerebre-p: 0 = everything masked, 1 = the reply is done;
+     it moves in 40 discrete denoising steps (keep the 40s below in step), like the real sampler,
+     so the demo restyles 40 times a run and short transitions smooth each step.
+     --cerebre-h: how far the confidence heatmap has faded in. */
+  @property --cerebre-p {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+  }
+
+  @property --cerebre-step {
+    syntax: '<integer>';
+    inherits: true;
+    initial-value: 40;
+  }
+
+  @property --cerebre-h {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+
+  .cerebre {
+    --cerebre-p: 1;
+    --cerebre-step: 40;
+    --cerebre-h: 0;
+    /* Cerebre's chat UI orange. */
+    --orange: #ff7a00;
+    position: relative;
+    height: 100%;
+    min-height: 300px;
+    overflow: hidden;
+    contain: content;
+    container-type: inline-size;
+    background:
+      radial-gradient(80% 90% at 100% 0%, rgba(255, 122, 0, 0.22), transparent 60%),
+      radial-gradient(70% 80% at 0% 100%, rgba(175, 130, 255, 0.16), transparent 60%),
+      var(--surface-2);
+  }
+
+  .noise {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--text);
+    opacity: 0.07;
+    /* Fades out behind the window so the bars frame it rather than compete with it. */
+    -webkit-mask-image: radial-gradient(closest-side, transparent 45%, #000 100%);
+    mask-image: radial-gradient(closest-side, transparent 45%, #000 100%);
+  }
+
+  .panel {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: flex;
+    flex-direction: column;
+    width: min(560px, calc(100% - 44px));
+    max-height: calc(100% - 32px);
+    transform: translate(-50%, -50%);
+    border-radius: 22px;
+    background: var(--surface-solid);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+
+  .head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 16px;
+  }
+
+  /* An open orange "C", like Cerebre's own logo. It spins while the model writes. */
+  .logo {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 4.5px solid var(--orange);
+    border-right-color: transparent;
+  }
+
+  .who {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+  }
+
+  .who b {
+    font-size: 14px;
+    letter-spacing: 0.01em;
+  }
+
+  .who small {
+    overflow: hidden;
+    font-size: 11px;
+    color: var(--text-3);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .step {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .n::before {
+    counter-reset: cerebre-step var(--cerebre-step);
+    content: counter(cerebre-step);
+    color: var(--text);
+  }
+
+  .track {
+    flex: none;
+    height: 2px;
+    background: var(--line);
+  }
+
+  .track i {
+    display: block;
+    height: 100%;
+    background: var(--orange);
+    transform: scaleX(var(--cerebre-p));
+    transform-origin: left;
+    transition: transform 0.2s linear;
+  }
+
+  /* The body may shrink, so on a narrow phone the reply wraps inside it instead of
+     pushing the buttons out of the panel. */
+  .body {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 22px 24px 26px;
+  }
+
+  .text {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em 0.18em;
+    font-size: 17px;
+    /* Scales with the demo's own width: ~26px in the featured slot, ~15px on small phones. */
+    font-size: clamp(14px, 4.3cqi, 26px);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+  }
+
+  .tok {
+    position: relative;
+    isolation: isolate;
+    padding: 0 0.18em;
+    border-radius: 0.3em;
+    /* 0 while masked, 1 once committed. */
+    --on: clamp(0, (var(--cerebre-p) - var(--t)) * 60, 1);
+    /* An orange flash on the words committed in the last few steps. */
+    --glow: calc(var(--on) * clamp(0, 1 - (var(--cerebre-p) - var(--t)) * 7, 1));
+    color: color-mix(in srgb, var(--text) calc(var(--on) * 100%), transparent);
+    transition: color 0.25s ease;
+  }
+
+  .tok::before,
+  .tok::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    border-radius: inherit;
+    transition: opacity 0.25s ease;
+  }
+
+  /* The grey bar of a still-masked word. */
+  .tok::before {
+    inset: 0.18em 1px;
+    background: color-mix(in srgb, var(--text) 13%, transparent);
+    opacity: calc(1 - var(--on));
+  }
+
+  /* Orange: the commit flash, or the confidence heatmap once the reply is done. */
+  .tok::after {
+    inset: 0;
+    background: var(--orange);
+    opacity: max(calc(var(--glow) * 0.45), calc(var(--cerebre-h) * var(--c) * var(--c) * 0.65));
+  }
+
+  .given {
+    --t: -1;
+    --c: 0;
+    color: var(--text-3);
+  }
+
+  .foot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    padding: 0 16px 16px;
+    font-size: 11px;
+  }
+
+  .pill {
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+    color: var(--text-2);
+    background: var(--surface-2);
+    white-space: nowrap;
+  }
+
+  .heat {
+    color: color-mix(in srgb, var(--orange) calc(var(--cerebre-h) * 100%), var(--text-2));
+    background: color-mix(in srgb, var(--orange) calc(var(--cerebre-h) * 16%), var(--surface-2));
+  }
+
+  /* "Continue text" gives way to the heatmap legend in the same spot. */
+  .foot-end {
+    display: grid;
+    margin-left: auto;
+  }
+
+  .foot-end > * {
+    grid-area: 1 / 1;
+    justify-self: end;
+    white-space: nowrap;
+  }
+
+  .mode {
+    font-family: var(--font-mono);
+    color: var(--text-3);
+    opacity: calc(1 - var(--cerebre-h));
+  }
+
+  .legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-3);
+    opacity: var(--cerebre-h);
+  }
+
+  .legend i {
+    width: 40px;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--orange) 15%, transparent), var(--orange));
+  }
+
+  /* On phones, drop the extra labels rather than squeeze them. */
+  @container (max-width: 420px) {
+    .foot-end {
+      display: none;
+    }
+  }
+
+  @container (max-width: 360px) {
+    .who small {
+      display: none;
+    }
+  }
+
+  /* ---------- The loop (12s): denoise, show the heatmap, start over ---------- */
+
+  .cerebre.is-playing {
+    animation:
+      cerebre-run 12s linear infinite,
+      cerebre-heat 12s ease infinite;
+  }
+
+  .is-playing .logo {
+    animation: cerebre-spin 12s var(--ease-out) infinite;
+  }
+
+  .is-playing .tok:not(.given) {
+    animation: cerebre-reset 12s ease infinite;
+  }
+
+  @keyframes cerebre-run {
+    0%,
+    5% {
+      --cerebre-p: 0;
+      --cerebre-step: 0;
+      animation-timing-function: steps(40, end);
+    }
+    58%,
+    100% {
+      --cerebre-p: 1;
+      --cerebre-step: 40;
+    }
+  }
+
+  @keyframes cerebre-heat {
+    0%,
+    64% {
+      --cerebre-h: 0;
+    }
+    70%,
+    90% {
+      --cerebre-h: 1;
+    }
+    97%,
+    100% {
+      --cerebre-h: 0;
+    }
+  }
+
+  @keyframes cerebre-spin {
+    0%,
+    5% {
+      transform: rotate(0deg);
+    }
+    58%,
+    100% {
+      transform: rotate(1080deg);
+    }
+  }
+
+  /* The finished reply fades away, then comes back fully masked for the next run. */
+  @keyframes cerebre-reset {
+    0% {
+      opacity: 0;
+    }
+    4%,
+    91% {
+      opacity: 1;
+    }
+    97%,
+    100% {
+      opacity: 0;
+    }
+  }
+</style>

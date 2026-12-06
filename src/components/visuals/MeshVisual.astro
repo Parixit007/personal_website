@@ -1,0 +1,354 @@
+---
+// A Raven message floods across a Bluetooth mesh. Each phone relays it once, to every link
+// except the one it came in on, until it reaches the friend it was sent to; then the
+// sender's tick turns double.
+//
+// Coordinates are in the SVG's 340 × 250 viewBox. `hop` is how many links a phone is from you,
+// and every timing below comes from it, as a fraction of one run: the message leaves at SEND
+// and crosses one more hop every HOP.
+const SEND = 0.1;
+const HOP = 0.24;
+const DRAW = 0.2; // how long a link takes to light up; the rest of a HOP is the phone relaying
+const DELIVERED = 0.95;
+
+type Phone = { id: string; x: number; y: number; hop: number };
+const you: Phone = { id: 'you', x: 44, y: 124, hop: 0 };
+const sam: Phone = { id: 'sam', x: 288, y: 130, hop: 3 };
+const relays: Phone[] = [
+  { id: 'a', x: 132, y: 74, hop: 1 },
+  { id: 'c1', x: 122, y: 190, hop: 1 },
+  { id: 'b', x: 196, y: 130, hop: 2 },
+  { id: 'c2', x: 228, y: 50, hop: 2 },
+  { id: 'c3', x: 198, y: 218, hop: 3 },
+];
+
+const byId = new Map([you, sam, ...relays].map((p) => [p.id, p]));
+const phone = (id: string) => {
+  const p = byId.get(id);
+  if (!p) throw new Error(`MeshVisual: no phone called "${id}"`);
+  return p;
+};
+// Rounded so the inline styles read 0.34, not 0.33999999999999997.
+const round = (n: number) => Math.round(n * 1000) / 1000;
+const arrives = (p: Phone) => round(SEND + p.hop * HOP);
+
+// Every Bluetooth link.
+const links = [
+  ['you', 'a'],
+  ['you', 'c1'],
+  ['a', 'c1'],
+  ['a', 'b'],
+  ['c1', 'b'],
+  ['a', 'c2'],
+  ['b', 'c2'],
+  ['b', 'sam'],
+  ['c2', 'sam'],
+  ['b', 'c3'],
+].map(([f, t]) => [phone(f), phone(t)] as const);
+
+// A link one hop outward carries the message to a phone that hasn't seen it, so it lights up,
+// drawn from the nearer phone. A link between two phones the same number of hops out carries a
+// copy too, but the phone at the far end has already seen it and drops it, so it stays unlit to
+// keep the picture readable.
+const lit = links.flatMap(([p, q]) => {
+  if (Math.abs(p.hop - q.hop) > 1) throw new Error(`MeshVisual: ${p.id}–${q.id} skips a hop`);
+  if (q.hop === p.hop + 1) return [{ from: p, to: q }];
+  if (p.hop === q.hop + 1) return [{ from: q, to: p }];
+  return [];
+});
+const start = (from: Phone) => round(arrives(from) + HOP - DRAW);
+const path = (p: Phone, q: Phone) => `M${p.x} ${p.y}L${q.x} ${q.y}`;
+
+const timing = [
+  `--draw:${DRAW}`,
+  `--leave:${start(you)}`,
+  `--show:${round(arrives(sam) + 0.04)}`,
+  `--delivered:${DELIVERED}`,
+].join(';');
+---
+
+<div class="mesh" data-play data-needs-property aria-hidden="true" style={timing}>
+  <span class="tag"><i></i>Bluetooth mesh · no internet</span>
+
+  <svg viewBox="0 0 340 250" preserveAspectRatio="xMidYMid meet">
+    <g class="links">
+      {links.map(([p, q]) => <path d={path(p, q)} />)}
+    </g>
+
+    <g class="live">
+      {lit.map(({ from, to }) => <path class="hot" d={path(from, to)} pathLength="1" style={`--h:${start(from)}`} />)}
+      {
+        [you, ...relays, sam].map((p) => (
+          <circle class="ripple" cx={p.x} cy={p.y} r="14" style={`--a:${arrives(p)}`} />
+        ))
+      }
+    </g>
+
+    {
+      relays.map((p) => (
+        <g class="relay" style={`--a:${arrives(p)}`}>
+          <rect class="body" x={p.x - 8} y={p.y - 13} width="16" height="26" rx="4" />
+          <g class="live">
+            <rect class="lit" x={p.x - 8} y={p.y - 13} width="16" height="26" rx="4" />
+          </g>
+          <rect class="speaker" x={p.x - 3} y={p.y - 9.5} width="6" height="1.6" rx="0.8" />
+        </g>
+      ))
+    }
+
+    <g class="person">
+      <circle class="avatar" cx={you.x} cy={you.y} r="18" />
+      <text x={you.x} y={you.y + 4} text-anchor="middle">You</text>
+    </g>
+
+    <g class="person" style={`--a:${arrives(sam)}`}>
+      <g class="live">
+        <circle class="ring" cx={sam.x} cy={sam.y} r="22" />
+      </g>
+      <circle class="avatar" cx={sam.x} cy={sam.y} r="18" />
+      <text x={sam.x} y={sam.y + 5} text-anchor="middle" class="initial">S</text>
+    </g>
+
+    <g class="bubble mine">
+      <rect x="4" y="44" width="112" height="28" rx="14" />
+      <text x="15" y="62">library at 6?</text>
+      <g class="live">
+        <g class="st pend">
+          <circle cx="103" cy="58" r="4.5" />
+          <path d="M103 55.4V58l1.7 1.3" />
+        </g>
+        <text class="st sent" x="108" y="62" text-anchor="end">✓</text>
+        <text class="st deliv" x="108" y="62" text-anchor="end">✓✓</text>
+      </g>
+    </g>
+
+    <g class="live">
+      <g class="bubble theirs">
+        <rect x="228" y="160" width="108" height="28" rx="14" />
+        <text x="240" y="178">library at 6?</text>
+      </g>
+    </g>
+  </svg>
+</div>
+
+<style>
+  /* One number drives the demo: 0 = not sent yet, 1 = delivered. */
+  @property --raven-p {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+  }
+
+  .mesh {
+    --raven-p: 1;
+    --lime: #c3e24f;
+    --lime-line: #94b81c;
+    --lime-ink: #2b3600;
+    --mine-bg: #e4f3a8;
+    --mine-text: #2b3600;
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    contain: content;
+    background:
+      radial-gradient(80% 90% at 0% 0%, rgba(195, 226, 79, 0.24), transparent 60%),
+      radial-gradient(70% 80% at 100% 100%, rgba(10, 132, 255, 0.12), transparent 60%);
+  }
+
+  :global([data-theme='dark']) .mesh {
+    --lime-line: #c3e24f;
+    --mine-bg: #3b4710;
+    --mine-text: #eef7cf;
+  }
+
+  .tag {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-2);
+    background: var(--surface-solid);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .tag i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--lime-line);
+  }
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    font-family: var(--font-sans);
+  }
+
+  .links path {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 5;
+    stroke-linecap: round;
+  }
+
+  /* Each lit link draws itself outward from the phone that relayed the message. */
+  .hot {
+    --go: clamp(0, (var(--raven-p) - var(--h)) / var(--draw), 1);
+    fill: none;
+    stroke: var(--lime-line);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: calc(1 - var(--go));
+    opacity: clamp(0, (var(--raven-p) - var(--h)) * 60, 1);
+  }
+
+  /* A radio pulse as each phone receives the message and passes it on. */
+  .ripple {
+    --k: clamp(0, (var(--raven-p) - var(--a)) * 6, 1);
+    fill: none;
+    stroke: var(--lime-line);
+    stroke-width: 1.5;
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(calc(1 + var(--k) * 1.8));
+    opacity: calc(clamp(0, (var(--raven-p) - var(--a)) * 60, 1) * (1 - var(--k)));
+  }
+
+  .relay .body {
+    fill: var(--surface-solid);
+    stroke: var(--text-3);
+    stroke-width: 1.5;
+  }
+
+  .relay .lit {
+    fill: color-mix(in srgb, var(--lime) 35%, var(--surface-solid));
+    stroke: var(--lime-line);
+    stroke-width: 1.5;
+    opacity: clamp(0, (var(--raven-p) - var(--a)) * 30, 1);
+  }
+
+  .relay .speaker {
+    fill: var(--text-3);
+  }
+
+  .avatar {
+    fill: var(--lime);
+  }
+
+  .person text {
+    fill: var(--lime-ink);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .person .initial {
+    font-size: 15px;
+  }
+
+  .ring {
+    fill: none;
+    stroke: var(--lime-line);
+    stroke-width: 2;
+    opacity: clamp(0, (var(--raven-p) - var(--a)) * 30, 1);
+  }
+
+  .bubble text {
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+
+  .mine rect {
+    fill: var(--mine-bg);
+  }
+
+  .mine text {
+    fill: var(--mine-text);
+  }
+
+  .theirs rect {
+    fill: var(--surface-solid);
+    stroke: var(--line-strong);
+  }
+
+  .theirs text {
+    fill: var(--text);
+  }
+
+  .theirs {
+    --on: clamp(0, (var(--raven-p) - var(--show)) * 20, 1);
+    opacity: var(--on);
+    transform: translateY(calc((1 - var(--on)) * 6px));
+  }
+
+  /* The sender's status: pending, then sent once it leaves, then delivered. */
+  .bubble .st {
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .pend {
+    fill: none;
+    stroke: var(--mine-text);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    opacity: calc(1 - clamp(0, (var(--raven-p) - var(--leave)) * 40, 1));
+  }
+
+  .sent {
+    opacity: calc(
+      clamp(0, (var(--raven-p) - var(--leave)) * 40, 1) *
+        (1 - clamp(0, (var(--raven-p) - var(--delivered)) * 40, 1))
+    );
+  }
+
+  .deliv {
+    opacity: clamp(0, (var(--raven-p) - var(--delivered)) * 40, 1);
+  }
+
+  /* ---------- The loop (8s) ---------- */
+
+  .mesh.is-playing {
+    animation: raven-run 8s linear infinite;
+  }
+
+  .is-playing .live {
+    animation: raven-reset 8s ease infinite;
+  }
+
+  @keyframes raven-run {
+    0%,
+    4% {
+      --raven-p: 0;
+    }
+    80%,
+    100% {
+      --raven-p: 1;
+    }
+  }
+
+  @keyframes raven-reset {
+    0% {
+      opacity: 0;
+    }
+    3%,
+    92% {
+      opacity: 1;
+    }
+    98%,
+    100% {
+      opacity: 0;
+    }
+  }
+</style>

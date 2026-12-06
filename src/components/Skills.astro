@@ -59,23 +59,27 @@ const rows = [logos.slice(0, half), logos.slice(half)];
         <h3>{skillGroups.ai.title}</h3>
         <p class="lead">{skillGroups.ai.lead}</p>
         <ul class="chips">{skillGroups.ai.items.map((s) => <li class="chip">{s}</li>)}</ul>
-        <p class="sub">Computer vision</p>
-        <ul class="tasks">
-          {
-            skillGroups.ai.tasks.map((t) => (
-              <li>
-                <span class="task-dot" />
-                {t}
-              </li>
-            ))
-          }
-        </ul>
+        {
+          skillGroups.ai.focus.map((f) => (
+            <>
+              <p class="sub">{f.title}</p>
+              <ul class="tasks">
+                {f.tasks.map((t) => (
+                  <li>
+                    <span class="task-dot" />
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ))
+        }
       </article>
 
       <article class="skill-card card span-5" data-reveal data-spotlight style="--d:90">
         <span class="skill-icon" style="--tint:#0a84ff"><Icon name="code" /></span>
         <h3>Languages</h3>
-        <p class="lead">Python for AI and backends, TypeScript for tools and interfaces.</p>
+        <p class="lead">Python for AI and backends, TypeScript for tools and interfaces, Kotlin for Android.</p>
         <ul class="apps">
           {
             languages.map((l) => (
@@ -285,7 +289,7 @@ const rows = [logos.slice(0, half), logos.slice(half)];
   .apps {
     display: flex;
     flex-wrap: wrap;
-    gap: 1rem 1.1rem;
+    gap: 1rem 0.8rem;
     margin-top: 1.5rem;
     list-style: none;
   }

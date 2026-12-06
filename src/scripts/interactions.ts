@@ -85,17 +85,23 @@ function initCounters() {
         if (!entry.isIntersecting) continue;
         io.unobserve(entry.target);
         const el = entry.target as HTMLElement;
-        const target = Number(el.dataset.count);
-        if (!Number.isFinite(target) || target === 0) continue;
+        // A number with an optional unit after it ("68", "99.7M", "2.7×"); the unit and the
+        // number of decimals stay fixed while the number counts up.
+        const match = /^(\d+(?:\.(\d+))?)(.*)$/.exec(el.dataset.count ?? '');
+        if (!match) continue;
+        const target = Number(match[1]);
+        const decimals = match[2]?.length ?? 0;
+        const unit = match[3];
+        if (target === 0) continue;
         const start = performance.now();
         const duration = 1400;
         const tick = (now: number) => {
           const t = Math.min(1, (now - start) / duration);
           const eased = 1 - Math.pow(1 - t, 4);
-          el.textContent = String(Math.round(target * eased));
+          el.textContent = (target * eased).toFixed(decimals) + unit;
           if (t < 1) requestAnimationFrame(tick);
         };
-        el.textContent = '0';
+        el.textContent = (0).toFixed(decimals) + unit;
         requestAnimationFrame(tick);
       }
     },

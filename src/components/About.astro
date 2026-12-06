@@ -2,10 +2,11 @@
 import SectionHeading from './SectionHeading.astro';
 import Icon from './Icon.astro';
 import { site } from '../data/site';
+import { siSpotify } from 'simple-icons';
 
 // Words light up one by one as the paragraph scrolls through the viewport (scripts/scrub.ts).
 const statement =
-  'I spend a good part of my day learning something new. I enjoy quiet focus, late-night learning sessions, and the satisfaction of finally understanding something that didn’t make sense before.';
+  'I learn by building. Lately that means training my own language model from scratch, an Android app that texts without the internet, and the late-night satisfaction of finally understanding why it all works.';
 const emphasis = new Set(['finally', 'understanding']);
 const words = statement.split(' ');
 
@@ -86,12 +87,33 @@ const gradYear = new Date(end).getFullYear();
         <p class="tile-text">Keeps me active and clears my head.</p>
       </article>
 
-      <article class="tile tile-hobby card" data-reveal data-spotlight data-play style="--d:80">
+      <!-- Shows what I'm playing on Spotify once /api/now-playing is set up (src/scripts/spotify.ts). -->
+      <article class="tile tile-hobby tile-music card" data-reveal data-spotlight data-play data-spotify style="--d:80">
         <div class="hobby-art art-eq" aria-hidden="true">
           {Array.from({ length: 9 }, (_, i) => <span style={`--b:${i}`} />)}
         </div>
         <h3 class="tile-title">Music, always</h3>
-        <p class="tile-text">My background companion while coding, walking, or zoning out.</p>
+        <p class="tile-text" data-np-fallback>My background companion while coding, walking, or zoning out.</p>
+
+        <div class="np" data-np hidden>
+          <img class="np-art" data-np-art alt="" width="52" height="52" loading="lazy" decoding="async" />
+          <div class="np-info">
+            <p class="np-label" aria-live="polite">
+              <svg class="np-logo" viewBox="0 0 24 24" aria-hidden="true"><path d={siSpotify.path} /></svg>
+              <span data-np-label>Last played on Spotify</span>
+            </p>
+            <a class="np-title" data-np-title href="https://open.spotify.com" target="_blank" rel="noopener"></a>
+            <p class="np-artist" data-np-artist></p>
+          </div>
+          <button class="np-play" type="button" data-np-play aria-expanded="false" aria-label="Play a preview">
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
+            <svg class="i-close" viewBox="0 0 24 24" aria-hidden="true"
+              ><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+              ></path></svg
+            >
+          </button>
+        </div>
+        <div class="np-player" data-np-player hidden></div>
       </article>
 
       <article class="tile tile-hobby card" data-reveal data-spotlight data-play style="--d:160">
@@ -486,6 +508,130 @@ const gradYear = new Date(end).getFullYear();
       offset-distance: 2%;
       offset-rotate: reverse -135deg;
     }
+  }
+
+  /* ---------- Now playing (Spotify) ---------- */
+
+  .np {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.85rem;
+  }
+
+  .np[hidden],
+  .np-player[hidden] {
+    display: none;
+  }
+
+  .np-art {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: var(--surface-2);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .np-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .np-label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-3);
+  }
+
+  .np-logo {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    fill: #1ed760;
+  }
+
+  .tile-music[data-np-state='live'] .np-label {
+    color: #1db954;
+  }
+
+  .np-title,
+  .np-artist {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .np-title {
+    margin-top: 0.1rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  .np-title:hover {
+    text-decoration: underline;
+  }
+
+  .np-artist {
+    font-size: 0.875rem;
+    color: var(--text-2);
+  }
+
+  .np-play {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    color: #000;
+    background: #1ed760;
+    cursor: pointer;
+    transition: transform 0.4s var(--spring);
+  }
+
+  .np-play:hover {
+    transform: scale(1.08);
+  }
+
+  .np-play:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  .np-play svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+  }
+
+  .np-play .i-close,
+  .tile-music[data-np-open='true'] .np-play .i-play {
+    display: none;
+  }
+
+  .tile-music[data-np-open='true'] .np-play .i-close {
+    display: block;
+  }
+
+  .np-player {
+    margin-top: 0.75rem;
+    min-height: 80px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+
+  .np-player :global(iframe) {
+    display: block;
+    border: 0;
   }
 
   .art-eq {

@@ -9,7 +9,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "icons": "node scripts/generate-icons.mjs"
+    "icons": "node scripts/generate-icons.mjs",
+    "spotify:token": "node scripts/spotify-token.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.19",

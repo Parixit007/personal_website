@@ -4,6 +4,7 @@ import { initReveal } from './reveal';
 import { initGhosts } from './ghost';
 import { initScrub } from './scrub';
 import { initInteractions } from './interactions';
+import { initSpotify } from './spotify';
 
 declare global {
   interface Window {
@@ -12,7 +13,7 @@ declare global {
 }
 
 // Each feature starts on its own, so one failing can't take the others down.
-for (const init of [initReveal, initTheme, initNav, initGhosts, initScrub, initInteractions]) {
+for (const init of [initReveal, initTheme, initNav, initGhosts, initScrub, initInteractions, initSpotify]) {
   try {
     init();
   } catch (error) {

@@ -1,4 +1,5 @@
 import {
+  siAndroid,
   siC,
   siClaude,
   siFastapi,
@@ -9,7 +10,10 @@ import {
   siGooglegemini,
   siHuggingface,
   siJavascript,
+  siJetpackcompose,
   siJupyter,
+  siKaggle,
+  siKotlin,
   siLinux,
   siNodedotjs,
   siOllama,
@@ -32,10 +36,14 @@ export interface Logo {
 export const logos: Logo[] = [
   { name: 'Python', icon: siPython },
   { name: 'PyTorch', icon: siPytorch },
+  { name: 'Kaggle', icon: siKaggle },
   { name: 'Hugging Face', icon: siHuggingface },
   { name: 'TypeScript', icon: siTypescript },
   { name: 'React', icon: siReact },
   { name: 'FastAPI', icon: siFastapi },
+  { name: 'Kotlin', icon: siKotlin },
+  { name: 'Android', icon: siAndroid },
+  { name: 'Jetpack Compose', icon: siJetpackcompose },
   { name: 'Node.js', icon: siNodedotjs },
   { name: 'Ollama', icon: siOllama },
   { name: 'Gemini', icon: siGooglegemini },
@@ -57,6 +65,7 @@ export const logos: Logo[] = [
 export const languages: { name: string; icon?: SimpleIcon; tint: string; glyph?: string }[] = [
   { name: 'Python', icon: siPython, tint: '#3776AB' },
   { name: 'TypeScript', icon: siTypescript, tint: '#3178C6' },
+  { name: 'Kotlin', icon: siKotlin, tint: '#7F52FF' },
   { name: 'JavaScript', icon: siJavascript, tint: '#E8C300', glyph: '#1d1d1f' },
   { name: 'C', icon: siC, tint: '#5C6BC0' },
   { name: 'SQL', tint: '#0F7B8C' },
@@ -65,10 +74,12 @@ export const languages: { name: string; icon?: SimpleIcon; tint: string; glyph?:
 export const skillGroups = {
   ai: {
     title: 'AI / ML',
-    lead: 'Fine-tuning vision models, and wiring LLMs up to real tools.',
+    lead: 'Training language models from scratch, fine-tuning vision models, and wiring LLMs up to real tools.',
     items: [
       'PyTorch',
+      'Transformers from scratch',
       'Hugging Face Transformers',
+      'DDP · torch.compile',
       'LoRA fine-tuning',
       'Grounding DINO',
       'PaliGemma',
@@ -77,12 +88,24 @@ export const skillGroups = {
       'Agentic orchestration',
       'Gemini · Groq · Ollama',
     ],
-    tasks: ['Visual question answering', 'Visual grounding', 'Semantic segmentation', 'Change detection'],
+    focus: [
+      {
+        title: 'Language models',
+        tasks: ['Pretraining from scratch', 'Masked diffusion', 'BPE tokenizers', 'Billion-token data pipelines'],
+      },
+      {
+        title: 'Computer vision',
+        tasks: ['Visual question answering', 'Visual grounding', 'Semantic segmentation', 'Change detection'],
+      },
+    ],
   },
   web: {
-    title: 'Backend & Web',
-    lead: 'APIs, interfaces, and extensions for the tools I live in.',
+    title: 'Apps & Web',
+    lead: 'APIs, Android apps, interfaces, and extensions for the tools I live in.',
     items: [
+      'Android',
+      'Jetpack Compose',
+      'Bluetooth LE',
       'FastAPI',
       'Node.js',
       'REST APIs',
@@ -98,6 +121,6 @@ export const skillGroups = {
   tools: {
     title: 'Data & Tools',
     lead: 'The everyday kit.',
-    items: ['SQL databases', 'Linux', 'Git & GitHub', 'pytest', 'Jupyter', 'Kaggle', 'Claude Code'],
+    items: ['SQL databases', 'Linux', 'Git & GitHub', 'GitHub Actions', 'Gradle', 'pytest', 'Jupyter', 'Kaggle', 'Claude Code'],
   },
 } as const;

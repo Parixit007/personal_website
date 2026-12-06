@@ -1,6 +1,9 @@
 ---
 import Icon from './Icon.astro';
 import type { Project } from '../data/projects';
+import SatVisual from './visuals/SatVisual.astro';
+import CerebreVisual from './visuals/CerebreVisual.astro';
+import MeshVisual from './visuals/MeshVisual.astro';
 import HighlighterVisual from './visuals/HighlighterVisual.astro';
 import PokerVisual from './visuals/PokerVisual.astro';
 import ChatVisual from './visuals/ChatVisual.astro';
@@ -12,6 +15,9 @@ interface Props {
 
 const { project } = Astro.props;
 const visuals = {
+  sat: SatVisual,
+  diffusion: CerebreVisual,
+  mesh: MeshVisual,
   highlighter: HighlighterVisual,
   poker: PokerVisual,
   chat: ChatVisual,
@@ -89,6 +95,11 @@ const Visual = visuals[project.visual as keyof typeof visuals];
     overflow: hidden;
     background: var(--surface-2);
     isolation: isolate;
+  }
+
+  /* SatQuery's map was drawn for the tall featured slot; in a card it fills the card's visual instead. */
+  .project-visual :global(.sat) {
+    min-height: 0;
   }
 
   .project-body {

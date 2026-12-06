@@ -628,6 +628,7 @@ html.theme-switching::view-transition-new(root) {
   }
 
   /* Looping demos show their finished frame instead of playing. */
+  [data-play],
   [data-play] *,
   [data-play]::before,
   [data-play]::after {

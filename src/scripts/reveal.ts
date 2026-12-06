@@ -22,5 +22,12 @@ export function initReveal() {
     },
     { threshold: 0.15 },
   );
-  document.querySelectorAll('[data-play]').forEach((el) => play.observe(el));
+  // Demos marked [data-needs-property] animate a registered custom property (@property).
+  // Browsers that can't register one would jump straight from start to end halfway through,
+  // so there they never play and keep showing their finished frame.
+  const canAnimateProperties = typeof CSS !== 'undefined' && 'registerProperty' in CSS;
+  document.querySelectorAll('[data-play]').forEach((el) => {
+    if (el.hasAttribute('data-needs-property') && !canAnimateProperties) return;
+    play.observe(el);
+  });
 }

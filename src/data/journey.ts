@@ -41,4 +41,14 @@ export const journey: Milestone[] = [
     title: 'Shipping season',
     text: 'Released Code Highlighter v0.1.0 and built Poker Bankroll for game nights with friends.',
   },
+  {
+    date: 'Oct 2026',
+    title: 'Off the grid',
+    text: 'Started Raven, an encrypted Android messenger whose messages hop from phone to phone over Bluetooth.',
+  },
+  {
+    date: 'Dec 2026',
+    title: 'My own language model',
+    text: 'Started Cerebre, a 100M-parameter diffusion language model I’m training from scratch on free GPUs.',
+  },
 ];

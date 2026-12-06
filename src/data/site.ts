@@ -4,9 +4,9 @@ export const site = {
   name: 'Parixit Singh Balot',
   firstName: 'Parixit',
   url: 'https://parixit.netlify.app',
-  title: 'Parixit Singh Balot — AI systems & developer tools',
+  title: 'Parixit Singh Balot — language models, AI systems & developer tools',
   description:
-    'B.Tech CSE student at South Asian University, New Delhi, building agentic AI systems, computer vision pipelines and developer tools.',
+    'B.Tech CSE student at South Asian University, New Delhi, training language models from scratch and building agentic AI, Android apps and developer tools.',
   location: 'New Delhi, India',
   timeZone: 'Asia/Kolkata',
   email: 'parixitsinghbalot@gmail.com',

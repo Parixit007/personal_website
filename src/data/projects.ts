@@ -1,4 +1,4 @@
-export type Visual = 'sat' | 'highlighter' | 'poker' | 'chat' | 'tabs';
+export type Visual = 'sat' | 'diffusion' | 'mesh' | 'highlighter' | 'poker' | 'chat' | 'tabs';
 
 export interface Project {
   name: string;
@@ -17,27 +17,49 @@ export interface FeaturedProject extends Project {
 }
 
 export const featured: FeaturedProject = {
-  name: 'SatQuery AI',
-  tagline: 'An agentic vision-language assistant for satellite imagery.',
+  name: 'Cerebre',
+  tagline: 'A language model that writes every word at once.',
   description:
-    'Ask a question about a satellite image, a before-and-after pair or just a place on the map. An LLM controller routes it to the right specialist models, runs them, and answers only from their evidence, with an auditable trace of everything that ran.',
+    'Most language models write one word at a time. Cerebre drafts the whole reply at once: it starts from pure noise and sharpens every word over a few dozen steps. The tokenizer, model, sampler, data pipeline and training loop are all built from scratch, with no pretrained weights.',
   highlights: [
-    'Fine-tuned Grounding DINO for text-guided grounding and trained a U-Net for water-body segmentation on Kaggle GPUs.',
-    'Change detection, optical–SAR fusion and a groundwater-potential score built on Google Earth Engine.',
-    'FastAPI backend with a React, TypeScript and Leaflet interface.',
+    'A bidirectional Transformer trained with a masked-diffusion objective, like LLaDA and MDLM, and a sampler that commits its most confident words first.',
+    'A data pipeline that cleans and dedupes FineWeb-Edu and Wikipedia into 6.1 billion tokens, with a byte-level BPE tokenizer trained on that corpus.',
+    'Pretraining on Kaggle’s free GPUs. Profiling the pipeline made training 2.7× faster.',
   ],
   stats: [
-    { value: '6', label: 'specialist tools' },
-    { value: '68', label: 'pytest tests' },
-    { value: '0', label: 'pixels seen by the LLM' },
+    { value: '99.7M', label: 'parameters' },
+    { value: '6.1B', label: 'training tokens' },
+    { value: '2.7×', label: 'faster training' },
   ],
-  period: 'Aug 2026',
-  stack: ['Python', 'PyTorch', 'FastAPI', 'React', 'TypeScript', 'Earth Engine'],
-  visual: 'sat',
-  repo: 'https://github.com/Parixit007/SAT-AI',
+  period: 'Dec 2026 — now',
+  stack: ['Python', 'PyTorch', 'torch.compile', 'Kaggle'],
+  visual: 'diffusion',
+  repo: 'https://github.com/Parixit007/euno_dlm',
+  badge: 'In training',
 };
 
 export const projects: Project[] = [
+  {
+    name: 'SatQuery AI',
+    tagline: 'Ask questions about satellite images.',
+    description:
+      'An LLM controller sends each question to the right specialist model, like text-guided grounding, water segmentation or change detection, and answers only from their evidence, with a full trace of what ran.',
+    period: 'Aug 2026',
+    stack: ['Python', 'PyTorch', 'FastAPI', 'React'],
+    visual: 'sat',
+    repo: 'https://github.com/Parixit007/SAT-AI',
+  },
+  {
+    name: 'Raven',
+    tagline: 'Texting with no internet at all.',
+    description:
+      'An end-to-end encrypted Android messenger where nearby phones relay each other’s messages over Bluetooth. No servers, accounts or phone numbers: you add friends by scanning their QR code.',
+    period: 'Oct 2026',
+    stack: ['Kotlin', 'Bluetooth LE'],
+    visual: 'mesh',
+    repo: 'https://github.com/Parixit007/raven',
+    badge: 'Prototype',
+  },
   {
     name: 'The Greatest Code Highlighter',
     tagline: 'Colors on your code. That’s it.',
