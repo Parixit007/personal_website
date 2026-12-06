@@ -54,10 +54,11 @@ function json(body, status, cdnSeconds) {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      // Browsers always ask again; Netlify's CDN answers for everyone for a short while,
-      // so a busy page doesn't turn into one Spotify request per visitor.
+      // Browsers always ask again; Netlify's CDN answers for everyone for a few seconds,
+      // so a busy page doesn't turn into one Spotify request per visitor. Kept short (and
+      // without a long stale-while-revalidate) so a new song shows up within seconds.
       'Cache-Control': 'public, max-age=0, must-revalidate',
-      'Netlify-CDN-Cache-Control': `public, durable, s-maxage=${cdnSeconds}, stale-while-revalidate=60`,
+      'Netlify-CDN-Cache-Control': `public, durable, s-maxage=${cdnSeconds}, stale-while-revalidate=${cdnSeconds}`,
     },
   });
 }
@@ -73,15 +74,26 @@ export default async function handler() {
 
     // Something playing (or paused) right now? Podcasts come back without a track, so skip those.
     const now = await spotify('/me/player/currently-playing', token);
+    // Progress and length let the page check back right when this song should end.
     if (now?.item && now.currently_playing_type === 'track') {
-      return json({ isPlaying: Boolean(now.is_playing), playedAt: null, track: publicTrack(now.item) }, 200, 30);
+      return json(
+        {
+          isPlaying: Boolean(now.is_playing),
+          playedAt: null,
+          progressMs: now.progress_ms ?? null,
+          durationMs: now.item.duration_ms ?? null,
+          track: publicTrack(now.item),
+        },
+        200,
+        5,
+      );
     }
 
     // Otherwise, the last song I finished.
     const recent = await spotify('/me/player/recently-played?limit=1', token);
     const last = recent?.items?.[0];
     if (last?.track) {
-      return json({ isPlaying: false, playedAt: last.played_at ?? null, track: publicTrack(last.track) }, 200, 60);
+      return json({ isPlaying: false, playedAt: last.played_at ?? null, track: publicTrack(last.track) }, 200, 10);
     }
 
     return json({ error: 'nothing-played' }, 404, 60);

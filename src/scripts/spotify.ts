@@ -10,6 +10,9 @@
 interface NowPlaying {
   isPlaying: boolean;
   playedAt: string | null;
+  /** How far into the song, and its length, when the server asked Spotify (only while playing). */
+  progressMs?: number | null;
+  durationMs?: number | null;
   track: { id: string; title: string; artists: string; album: string; image: string | null; url: string };
 }
 
@@ -34,7 +37,10 @@ declare global {
 }
 
 const ENDPOINT = '/api/now-playing';
-const REFRESH_MS = 60_000;
+/** Ask again this often while the page is visible; skipping a song shows up within this. */
+const POLL_MS = 15_000;
+/** Spotify takes a moment to report the next song, so check a little after one should end. */
+const SONG_END_GRACE_MS = 3_000;
 
 let iframeApi: Promise<IFrameAPI> | null = null;
 function loadIframeApi(): Promise<IFrameAPI> {
@@ -101,15 +107,38 @@ export function initSpotify() {
     box.hidden = false;
   }
 
-  async function refresh() {
+  /** Fetches and renders; returns how long until it's worth asking again. */
+  async function refresh(): Promise<number> {
     try {
-      const res = await fetch(ENDPOINT, { headers: { Accept: 'application/json' } });
-      if (!res.ok) return;
+      const res = await fetch(ENDPOINT, { headers: { Accept: 'application/json' }, cache: 'no-cache' });
+      if (!res.ok) return POLL_MS;
       const data = (await res.json()) as NowPlaying;
-      if (data?.track?.id) render(data);
+      if (!data?.track?.id) return POLL_MS;
+      render(data);
+      // While a song plays, also check back just after it should end. The answer may have
+      // waited in Netlify's cache for a few seconds; its Age header says how many.
+      if (data.isPlaying && data.progressMs != null && data.durationMs) {
+        const ageMs = Number(res.headers.get('age') ?? 0) * 1000;
+        const leftMs = data.durationMs - data.progressMs - ageMs;
+        if (leftMs > 0) return Math.min(POLL_MS, leftMs + SONG_END_GRACE_MS);
+      }
+      return POLL_MS;
     } catch {
       // Offline, or the function isn't deployed (e.g. `astro dev`): keep the plain tile.
+      return POLL_MS;
     }
+  }
+
+  // One timer at a time. Hidden tabs stop asking; coming back to the tab asks straight away.
+  let timer: number | undefined;
+  let busy = false;
+  async function tick() {
+    window.clearTimeout(timer);
+    if (busy || document.visibilityState !== 'visible') return;
+    busy = true;
+    const next = await refresh();
+    busy = false;
+    timer = window.setTimeout(tick, next);
   }
 
   function setOpen(next: boolean) {
@@ -153,8 +182,8 @@ export function initSpotify() {
     }
   });
 
-  refresh();
-  setInterval(() => {
-    if (document.visibilityState === 'visible') refresh();
-  }, REFRESH_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') tick();
+  });
+  tick();
 }
